@@ -41,6 +41,7 @@ public:
 	virtual BodyId addStaticMesh(irr::scene::IMeshSceneNode* node) = 0;
 	virtual BodyId addDynamicBox(irr::scene::ISceneNode* node, float mass) = 0;
 	virtual void removeBody(BodyId body) = 0;
+	virtual void addImpulse(BodyId body, const irr::core::vector3df& impulse, const irr::core::vector3df& at) = 0;
 	virtual CharacterController* addCharacter(const CharacterSettings& settings) = 0;
 	virtual bool raycast(const irr::core::vector3df& from, const irr::core::vector3df& to, RayHit& hit) = 0;
 	virtual void drawDebug(irr::video::IVideoDriver* driver) = 0;

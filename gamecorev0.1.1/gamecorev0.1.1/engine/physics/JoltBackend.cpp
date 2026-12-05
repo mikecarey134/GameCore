@@ -228,6 +228,14 @@ namespace
 			bodies_.erase(body);
 		}
 
+		void addImpulse(BodyId id, const core::vector3df& impulse, const core::vector3df& at) override
+		{
+			auto body = bodies_.find(id);
+			if (body == bodies_.end())
+				return;
+			bodies().AddImpulse(body->second.id, toJolt(impulse), toJolt(at));
+		}
+
 		CharacterController* addCharacter(const CharacterSettings& settings) override
 		{
 			return new JoltCharacter(this, settings);
