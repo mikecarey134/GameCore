@@ -1228,3 +1228,46 @@ TEST_CASE("swapping to a bigger backpack grows the grid and drops the old one in
 		bigpackBack = bigpackBack || placed.item.type == "bigpack";
 	CHECK(bigpackBack);
 }
+
+TEST_CASE("an item's id stays with it when it is picked up, placed, moved, taken and equipped")
+{
+	Catalog catalog = fixture();
+	Inventory inventory(catalog, 4, 3);
+
+	REQUIRE(inventory.pickUp(Item{ "key", 1, false, "a1" }).outcome == Outcome::Done);
+	REQUIRE(inventory.placeAt(Item{ "pistol", 1, false, "p9" }, Cell{ 2, 0 }).outcome == Outcome::Done);
+	CHECK(inventory.itemAt(Cell{ 0, 0 })->id == "a1");
+	CHECK(inventory.itemAt(Cell{ 2, 0 })->id == "p9");
+	REQUIRE(inventory.move(Cell{ 2, 0 }, Cell{ 3, 0 }).outcome == Outcome::Done);
+	CHECK(inventory.itemAt(Cell{ 3, 0 })->id == "p9");
+	REQUIRE(inventory.equipFrom(Cell{ 3, 0 }, "main_hand").outcome == Outcome::Done);
+	CHECK(inventory.equippedIn("main_hand")->id == "p9");
+	REQUIRE(inventory.unequip("main_hand").outcome == Outcome::Done);
+	Taken taken = inventory.takeAt(Cell{ 0, 0 }, 1);
+	CHECK(taken.item.id == "a1");
+	bool found = false;
+	for (const Placed& placed : inventory.backpackContents())
+		found = found || placed.item.id == "p9";
+	CHECK(found);
+}
+
+TEST_CASE("stacks with different ids do not merge, and a split keeps the id on both halves")
+{
+	Catalog catalog = fixture();
+	Inventory inventory(catalog, 4, 3);
+
+	REQUIRE(inventory.pickUp(Item{ "bandage", 2, false, "x" }).outcome == Outcome::Done);
+	REQUIRE(inventory.pickUp(Item{ "bandage", 2, false, "y" }).outcome == Outcome::Done);
+	CHECK(inventory.backpackContents().size() == 2);
+	REQUIRE(inventory.placeAt(Item{ "bandage", 1, false, "y" }, Cell{ 0, 0 }).outcome != Outcome::Done);
+	CHECK(inventory.itemAt(Cell{ 0, 0 })->count == 2);
+	Taken half = inventory.takeAt(Cell{ 0, 0 }, 1);
+	CHECK(half.item.id == "x");
+	CHECK(inventory.itemAt(Cell{ 0, 0 })->id == "x");
+	REQUIRE(inventory.placeAt(Item{ "bandage", 4, false, "z" }, Cell{ 0, 2 }).outcome == Outcome::Done);
+	REQUIRE(inventory.placeAt(Item{ "bandage", 3, false, "z" }, Cell{ 1, 2 }).outcome == Outcome::Done);
+	CHECK(inventory.move(Cell{ 0, 2 }, Cell{ 1, 2 }).leftover == 2);
+	REQUIRE(inventory.itemAt(Cell{ 0, 2 }) != nullptr);
+	CHECK(inventory.itemAt(Cell{ 0, 2 })->id == "z");
+	CHECK(inventory.itemAt(Cell{ 0, 2 })->count == 2);
+}
