@@ -106,6 +106,13 @@ namespace inventory
 		return true;
 	}
 
+	Item withCount(const Item& item, int count)
+	{
+		Item copy = item;
+		copy.count = count;
+		return copy;
+	}
+
 	Result Inventory::pickUp(const Item& item)
 	{
 		const ItemType* type = nullptr;
@@ -115,7 +122,7 @@ namespace inventory
 
 		int remaining = item.count;
 		for (Placed& placed : placements_)
-			if (placed.item.type == item.type && remaining > 0)
+			if (placed.item.type == item.type && placed.item.id == item.id && remaining > 0)
 			{
 				int added = std::min(remaining, type->maxStack - placed.item.count);
 				placed.item.count += added;
@@ -127,7 +134,7 @@ namespace inventory
 				if (fits(*type, item.rotated, Cell{ column, row }))
 				{
 					int stack = std::min(remaining, type->maxStack);
-					insertInOrder(Placed{ Item{ item.type, stack, item.rotated }, Cell{ column, row } });
+					insertInOrder(Placed{ withCount(item, stack), Cell{ column, row } });
 					remaining -= stack;
 				}
 		return finished(item.count - remaining, remaining);
@@ -141,7 +148,7 @@ namespace inventory
 			return Result{ problem, 0, item.count };
 
 		int existing = placementAt(anchor);
-		if (existing >= 0 && placements_[existing].item.type == item.type && type->maxStack > 1)
+		if (existing >= 0 && placements_[existing].item.type == item.type && placements_[existing].item.id == item.id && type->maxStack > 1)
 		{
 			Item& stack = placements_[existing].item;
 			int added = std::min(item.count, type->maxStack - stack.count);
@@ -154,7 +161,7 @@ namespace inventory
 		if (!fits(*type, item.rotated, anchor))
 			return Result{ Outcome::Overlaps, 0, item.count };
 		int placed = std::min(item.count, type->maxStack);
-		insertInOrder(Placed{ Item{ item.type, placed, item.rotated }, anchor });
+		insertInOrder(Placed{ withCount(item, placed), anchor });
 		return finished(placed, item.count - placed);
 	}
 
@@ -169,7 +176,7 @@ namespace inventory
 		if (count < held.count)
 		{
 			held.count -= count;
-			return Taken{ Outcome::Done, Item{ held.type, count, held.rotated } };
+			return Taken{ Outcome::Done, withCount(held, count) };
 		}
 		Item taken = held;
 		removeAt(index);
@@ -185,7 +192,7 @@ namespace inventory
 		removeAt(index);
 		Result result = placeAt(original.item, toAnchor);
 		if (result.leftover > 0)
-			insertInOrder(Placed{ Item{ original.item.type, result.leftover, original.item.rotated }, original.anchor });
+			insertInOrder(Placed{ withCount(original.item, result.leftover), original.anchor });
 		return result;
 	}
 
