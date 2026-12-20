@@ -16,7 +16,10 @@ namespace inventory
 		std::string type;
 		int count;
 		bool rotated = false;
+		std::string id{};
 	};
+
+	Item withCount(const Item& item, int count);
 
 	struct Placed
 	{
